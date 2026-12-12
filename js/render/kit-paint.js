@@ -6,7 +6,7 @@ import * as THREE from './three.js';
 import { lift } from './rig.js';
 import { hdMark } from './marking.js';
 
-const SIZE = 1024;
+const SIZE = 2048;   // 가슴 엠블럼과 가는 줄이 가까이서도 깨지지 않을 만큼
 const EMBLEM = new URL('../../img/emblem.png', import.meta.url).href;
 
 // 스폰서 글씨 그림: 앞을 향한 화살(HD 표시) 뒤에 글자. badge 면 위에 큰 HD, 밑에 회사 이름. 글자만 그리고 바탕은 비운다
@@ -58,9 +58,12 @@ const SPREAD = 4 / 512;   // 4 픽셀
 const FRAG = `
 uniform sampler2D base, sponsor, emblem;
 uniform vec3 jersey, panel, shoulder, stripe, collar, cuff, shorts, shortTrim, sock, sockBand, sponsorColor, crest, piping;
-uniform float longSleeve, pattern, hasEmblem, hasPiping, hasPatch;
+uniform float longSleeve, pattern, hasEmblem, hasPiping;
 varying vec3 vPos; varying vec3 vNor; varying vec2 vUv; varying float vPart;
-float band(float v, float a, float b) { return step(a, v) * step(v, b); }
+// a..b 사이에서 1. 경계는 그림 한 픽셀 폭으로 부드럽게 넘어가 줄의 가장자리가 계단처럼 깨지지 않는다
+float band(float v, float a, float b) { float w = max(fwidth(v), 1e-4); return clamp((v - a) / w + 0.5, 0.0, 1.0) * clamp((b - v) / w + 0.5, 0.0, 1.0); }
+// 어깨 세 줄: 깃 옆에서 어깨를 넘어 소매 끝까지 한 줄기로 잇는다. 몸통 어깨 위의 가운데(z -1.5)와 소매 통의 가운데(z -3.7) 사이를 이어 붙인다
+float stripes(float ax, float z) { float lane = abs(z - mix(-1.5, -3.7, smoothstep(18.0, 26.0, ax))); return band(lane, 0.0, 0.5) + band(lane, 1.45, 2.45); }
 float lum(vec2 uv) { return dot(pow(textureLod(base, uv, 0.0).rgb, vec3(1.0 / 2.2)), vec3(0.3, 0.59, 0.11)); }
 // 옷감의 밝기: 둘레 10 픽셀 안에서 가장 밝은 값. 넓은 주름은 남고, 본래 옷에 찍힌 가는 글자·줄·표시는 지워진다
 float cloth(vec2 uv) {
@@ -85,11 +88,10 @@ void main() {
       if (pattern > 0.5 && pattern < 1.5 && p.z > 0.0) c *= 1.0 - 0.07 * step(0.5, fract((p.x * 0.7 + p.y * 0.35) / 2.2));   // 눌러 찍은 사선 줄
       if (pattern > 1.5 && pattern < 2.5 && p.z > 0.0) c = mix(c, c * 0.72, smoothstep(98.0, 150.0, p.y) * 0.6);      // 위로 갈수록 어두워지는 물결
       if (pattern > 2.5 && pattern < 3.5) c = mix(c, stripe, step(0.5, fract(p.x / 7.0 + 0.25)));                         // 세로 줄무늬
-      if (pattern > 3.5) c *= 1.0 - 0.07 * band(fract(p.x / 2.4 + 0.5), 0.0, 0.1);                                         // 가는 세로 줄
+      if (pattern > 3.5) c *= 1.0 - 0.07 * band(fract(p.x / 2.4), 0.45, 0.55);                                         // 가는 세로 줄
       c = mix(c, panel, step(16.0, ax) * step(abs(p.z), 5.5) * band(p.y, 90.0, 140.0));
-      float top = band(p.y, 139.0, 155.0) * step(8.0, ax) * step(0.15, vNor.y);
-      float lane = abs(p.z + 1.5);
-      c = mix(c, shoulder, top * (band(lane, 0.0, 0.55) + band(lane, 1.6, 2.7) + band(lane, 3.8, 4.9)));
+      float top = band(p.y, 139.0, 155.0) * smoothstep(8.0, 9.0, ax) * smoothstep(0.05, 0.3, vNor.y);
+      c = mix(c, shoulder, top * stripes(ax, p.z));
       c = mix(c, collar, band(p.y, 151.6, 156.0) * step(ax, 9.5));
       // 앞의 V: 깃에서 내려오는 굵은 띠
       float vee = 151.6 - (7.5 - ax) * 1.05;
@@ -101,20 +103,16 @@ void main() {
       c = mix(c, piping, hasPiping * step(0.0, p.z) * band(p.y, 94.0, 138.6) * band(ax, side - 0.35, side + 0.35));
       if (p.z > 6.0) {
         vec2 su = vec2((p.x + 13.5) / 27.0, (134.0 - p.y) / 20.0);
-        if (su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0) c = mix(c, sponsorColor, textureLod(sponsor, vec2(su.x, 1.0 - su.y), 1.0).a);
+        if (su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0) c = mix(c, sponsorColor, textureLod(sponsor, vec2(su.x, 1.0 - su.y), 0.0).a);
         vec2 eu = vec2((p.x - 5.0) / 6.5, (144.0 - p.y) / 9.5);
-        if (hasEmblem > 0.5 && eu.x > 0.0 && eu.x < 1.0 && eu.y > 0.0 && eu.y < 1.0) { vec4 e = textureLod(emblem, vec2(eu.x, 1.0 - eu.y), 1.0); c = mix(c, crest, e.a * smoothstep(0.3, 0.65, dot(pow(e.rgb, vec3(1.0 / 2.2)), vec3(0.3, 0.59, 0.11)))); }
+        if (hasEmblem > 0.5 && eu.x > 0.0 && eu.x < 1.0 && eu.y > 0.0 && eu.y < 1.0) { vec4 e = textureLod(emblem, vec2(eu.x, 1.0 - eu.y), 0.0); c = mix(c, crest, e.a * smoothstep(0.3, 0.65, dot(pow(e.rgb, vec3(1.0 / 2.2)), vec3(0.3, 0.59, 0.11)))); }
       }
     } else {
       // 소매: 위쪽에 세 줄, 끝에 띠. 반소매는 그 너머가 살이다
-      float lane = abs(p.z + 3.7), up = step(141.0, p.y) * step(ax, 42.0);
-      c = mix(c, shoulder, up * (band(lane, 0.0, 0.5) + band(lane, 1.5, 2.5) + band(lane, 3.5, 4.5)));
+      float up = smoothstep(140.0, 141.5, p.y) * step(ax, 42.0);
+      c = mix(c, shoulder, up * stripes(ax, p.z));
       float end = longSleeve > 0.5 ? 68.0 : 39.0;
       c = mix(c, cuff, band(ax, end - 1.0, end));
-      // 왼팔 바깥 앞쪽의 리그 패치: 흰 둥근 판, 아래 삼분의 일은 초록. 소매는 x 축을 따라 뻗은 원통(가운데 y 140, z -3.7)이라 둘레의 각으로 자리를 잡는다
-      float around = atan(p.y - 140.0, p.z + 3.7);
-      vec2 pd = vec2(p.x - 31.0, 4.5 * (around - 1.1));
-      if (hasPatch > 0.5 && length(pd) < 2.4) c = pd.x > 0.9 ? vec3(0.12, 0.55, 0.42) : vec3(0.96);
       if (ax > end) { alpha = 0.0; c = vec3(0.92); shade = 1.0; }
     }
   } else if (part == 2) {
@@ -153,7 +151,6 @@ export function kitMap(kit, source) {
       shorts: { value: rgb(lift(kit.shorts)) }, shortTrim: { value: rgb(kit.shortTrim || kit.trim) },
       sock: { value: rgb(lift(kit.sock)) }, sockBand: { value: rgb(kit.sockBand || kit.trim) }, sponsorColor: { value: rgb(kit.sponsorColor || kit.trim) },
       longSleeve: { value: kit.gk ? 1 : 0 }, pattern: { value: { deboss: 1, wave: 2, vertical: 3, pin: 4 }[kit.pattern || (kit.stripe ? 'vertical' : '')] || 0 },
-      hasPatch: { value: kit.patchK ? 1 : 0 },
     };
     // 그린 판을 그대로 옷 그림으로 쓴다. 판의 아래에서 위가 그림 자리 v 의 0 에서 1 이라 모델 그림(뒤집지 않은 것)과 같은 방향이다
     const target = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });

@@ -1,5 +1,5 @@
 // 규칙에 쓰는 숫자. 여기를 바꾸면 같은 입력의 결과가 달라지므로 RULES_VERSION 을 올린다.
-export const RULES_VERSION = 11;
+export const RULES_VERSION = 12;
 export const TICK = 1 / 60;
 
 export const LANES = 5;
@@ -11,8 +11,8 @@ export const JUMP_TICKS = 36;   // 0.6초
 export const JUMP_H = 1.15;
 
 export const SPEED0 = 13.3;
-export const SPEED_MAX = 45.8;   // 한 판이 1~2분에 끝나도록 끝 속도를 높게 둔다
-export const SPEED_K = 1000;    // 이 거리(m)쯤에서 오름폭의 63%에 닿는다. 30초에 초속 28m, 60초에 40m, 90초에 44m
+export const SPEED_MAX = 60;     // 한 판이 1~2분에 끝나도록 끝 속도를 높게 둔다
+export const SPEED_K = 1000;    // 이 거리(m)쯤에서 오름폭의 63%에 닿는다. 30초에 초속 38m, 60초에 55m, 90초에 59m
 export const speedAt = dist => SPEED0 + (SPEED_MAX - SPEED0) * (1 - Math.exp(-dist / SPEED_K));
 
 export const HIT_DX = 0.33;     // 몸 상자 반폭의 합. 보이는 몸의 60%
@@ -29,7 +29,7 @@ export const BEAT_DIST = 2.5;   // 이 거리 안에서 피하기 시작해 지�
 export const BOOST_TICKS = 240; // 아이템 4초
 export const BOOST_MULT = 1.6;
 export const BOOST_REACH = 45;  // 차 낸 공이 쓰러뜨리는 거리
-export const BALL_SPEED = 110;     // 아이템으로 가장 빨라진 선수(초속 73m)보다 넉넉히 빨라야 공이 앞서 나간다
+export const BALL_SPEED = 150;     // 아이템으로 가장 빨라진 선수(초속 96m)보다 넉넉히 빨라야 공이 앞서 나간다
 export const GRACE_TICKS = 60;  // 아이템이 끝난 뒤 이만큼은 앞을 비운다
 
 export const COIN_DX = 0.6;

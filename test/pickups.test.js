@@ -103,10 +103,10 @@ const coinsOf = (seed, far) => {
   return { run, coins: [...seen.values()] };
 };
 
-test('길에 코인이 1,000m 에 200~400개쯤 놓인다', () => {
+test('길에 코인이 1,000m 에 150~400개쯤 놓인다', () => {
   let total = 0;
   for (let seed = 1; seed <= 20; seed++) total += coinsOf(seed, 1000).coins.length;
-  assert.ok(total / 20 >= 200 && total / 20 <= 400, `평균 ${total / 20}개`);
+  assert.ok(total / 20 >= 150 && total / 20 <= 400, `평균 ${total / 20}개`);
 });
 
 test('코인은 모두 땅 위 높이에 놓인다: 태클 위로 호를 그리지 않는다', () => {
@@ -134,10 +134,10 @@ test('달리는 내내 코인이 이어진다: 코인 없이 달리는 구간이
   }
 });
 
-test('아이템은 300~400m 에 하나씩 나온다', () => {
+test('아이템은 180~260m 에 하나씩 나온다', () => {
   const run = createRun(4), at = new Map();
   pilot(run, 3000, r => { for (const o of r.objs) if (o.kind === 'item') at.set(o.id, o.d); });
   const ds = [...at.values()].sort((a, b) => a - b);
-  assert.ok(ds.length >= 6, `${ds.length}개`);
-  for (let i = 1; i < ds.length; i++) assert.ok(ds[i] - ds[i - 1] >= 300 && ds[i] - ds[i - 1] <= 440, `${ds[i - 1]} → ${ds[i]}`);
+  assert.ok(ds.length >= 10, `${ds.length}개`);
+  for (let i = 1; i < ds.length; i++) assert.ok(ds[i] - ds[i - 1] >= 180 && ds[i] - ds[i - 1] <= 320, `${ds[i - 1]} → ${ds[i]}`);
 });

@@ -13,9 +13,10 @@ const COIN_STOP = 1.2;     // 다음 줄 앞 이만큼에서 그친다(m)
 const COIN_BEAT = 0.2;     // 코인 하나를 줍고 다음 코인까지 걸리는 시간(초). 빨라질수록 간격을 벌려 줍는 소리의 박자를 지킨다
 const COIN_MIN = 1.6;      // 느릴 때에도 이보다 촘촘하게 놓지 않는다(m)
 const COIN_SIDE = 0.3;     // 다른 레인에도 한 줄이 더 놓일 확률
-const FIRST_ITEM = 260;
-const BETWEEN = [0.25, 0.55, 1, 1];     // 단계별로 줄 사이에 수비수가 한 명 더 서 있을 확률
-const BETWEEN2 = [0, 0.2, 0.75, 0.75];   // 그 옆 다른 레인에 둘째가 설 확률
+const FIRST_ITEM = 150;
+const ITEM_GAP = [180, 80];             // 아이템 사이 거리(m): 이만큼 + 0~둘째 값
+const BETWEEN = [0.4, 0.85, 1, 1];      // 단계별로 줄 사이에 수비수가 한 명 더 서 있을 확률
+const BETWEEN2 = [0, 0.45, 0.95, 1];    // 그 옆 다른 레인에 둘째가 설 확률
 const BETWEEN_ROOM = 10;               // 줄 사이가 이보다 좁으면(m) 세우지 않는다
 
 export const tierAt = d => (d < 50 ? 0 : d < 160 ? 1 : d < 380 ? 2 : 3);
@@ -73,7 +74,7 @@ function addRow(t, objs) {
   const line = lane => { for (let z = t.lastD + COIN_LEAD; z <= d - COIN_STOP; z += gap) objs.push(makeCoin(id(), z, lane, COIN_H)); };
   if (d >= t.nextItemD) {
     objs.push(makeItem(id(), (t.lastD + d) / 2, safe));
-    t.nextItemD = d + 300 + rnd() * 100;
+    t.nextItemD = d + ITEM_GAP[0] + rnd() * ITEM_GAP[1];
   } else {
     line(prev);
     const side = (prev + 1 + Math.floor(rnd() * (LANES - 1))) % LANES;
