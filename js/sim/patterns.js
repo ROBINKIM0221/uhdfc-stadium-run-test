@@ -113,7 +113,7 @@ export function crowd(c, made) {
 // 난이도 단계별로 무늬가 나오는 정도. 뒤로 갈수록 오가는 수비수·태클·달려드는 수비수·골키퍼가 줄의 대부분을 차지한다
 export const WEIGHTS = [
   { one: 1 },
-  { one: 1.5, row: 2, shift: 3, slide: 2.5, rush: 0.5, keeper: 1 },
-  { one: 0.5, row: 2, shift: 4, slide: 4, rush: 1.5, keeper: 2.5 },
-  { row: 2, shift: 4.5, slide: 4.5, rush: 2, keeper: 3.5 },
+  { one: 1.5, row: 2, shift: 3, slide: 8.5, rush: 2.6, keeper: 1 },
+  { one: 0.5, row: 2, shift: 4, slide: 15, rush: 8, keeper: 2.5 },
+  { row: 2, shift: 4.5, slide: 16.5, rush: 10.5, keeper: 3.5 },
 ];

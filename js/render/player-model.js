@@ -14,6 +14,7 @@ const model = name => new URL(`../../models/${name}`, import.meta.url).href;
 const SCALE = 0.0098;                  // 모델은 cm 로 되어 있다. 키 1.75m 쯤이 되게 줄인다
 const BASE_CM = 175, BASE_BMI = 23;    // 그 크기일 때의 키와, 몸통 폭을 그대로 두는 체질량 지수
 const BASE_SKIN = new THREE.Color('#c28d6c'), BASE_HAIR = new THREE.Color('#2a211b');   // 모델 그림의 살색과 머리색
+const BASE_LUM = BASE_SKIN.r * 0.2126 + BASE_SKIN.g * 0.7152 + BASE_SKIN.b * 0.0722;
 const P = 'mixamorig5';
 const HEAD_UP = 0.09;               // 머리 뼈에서 사진 머리의 가운데까지(m)
 // 관절 몸의 관절 → 모델의 뼈, 그 뼈가 가리키는 다음 뼈, 쉬는 자세에서 관절 몸의 그 뼈가 향하는 쪽
@@ -49,8 +50,8 @@ function kitMaterial(src) {
     shader.uniforms.hasPrint = m.userData.hasPrint;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float _part;\nvarying float vPart;\nvarying vec3 vRest;')
-      // 팔은 본래 모델의 긴소매 통이라 손목에서 소매 끝 고리가 손보다 굵게 튀어나온다. 그 끝을 팔 가운데로 오므려 손목 안에 넣는다
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = _part;\nvRest = position;\nif (_part > 0.5 && _part < 1.5 && abs(position.x) > 66.0) transformed.yz = vec2(141.0, -3.0) + (transformed.yz - vec2(141.0, -3.0)) * 0.72;')
+      // 팔은 본래 모델의 긴소매 통이라 손목에 소매 끝 고리가 굵게 남는다. 고리(68cm 너머)는 지우고, 손의 잘린 윗단을 팔 안으로 밀어 넣어 겹친다
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = _part;\nvRest = position;\nif (_part > 0.5 && _part < 1.5) transformed.yz = vec2(141.2, -2.5) + (transformed.yz - vec2(141.2, -2.5)) * mix(1.0, 0.88, smoothstep(62.0, 68.0, abs(position.x)));\nif (_part < 0.5 && abs(position.x) > 60.0) transformed.x -= sign(position.x) * 3.5 * (1.0 - smoothstep(71.0, 76.0, abs(position.x)));\nif (_part > 0.5 && _part < 1.5 && abs(position.x) < 30.0) transformed.y = max(transformed.y, 94.6);\nif (_part > 1.5 && _part < 2.5) transformed.y += 1.2 * smoothstep(88.0, 93.0, position.y);')
       // 셔츠 밑단의 접힌 면은 아래를 향해 잔디 빛만 받아 얼룩처럼 어둡다. 옆을 향한 면처럼 빛을 받게 한다
       // 목의 아래를 향한 면도 사진 머리 밑에서 시커멓게 보인다. 같은 방법으로 옆을 향하게 한다
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (((_part > 0.5 && _part < 1.5 && position.y < 97.0) || (_part < 0.5 && position.y > 148.0)) && objectNormal.y < 0.0) objectNormal = normalize(vec3(objectNormal.x, 0.15, objectNormal.z) + vec3(0.0, 0.0, 1e-4));');
@@ -62,7 +63,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pr.rgb, pr.a * onBack);`;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 tints[6];\nuniform vec3 skinTone;\nuniform sampler2D printMap;\nuniform float hasPrint;\nvarying float vPart;\nvarying vec3 vRest;')
       // 유니폼 그림에서 투명한 상의 자리(반소매 밖의 팔)는 선수의 살색에 그림의 밝기만 곱해 칠한다
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= tints[int(vPart + 0.5)];\nif (int(vPart + 0.5) == 1) { diffuseColor.rgb = mix(skinTone * diffuseColor.rgb, diffuseColor.rgb, sampledDiffuseColor.a); diffuseColor.a = 1.0; }\n' + print);
+      .replace('#include <map_fragment>', '#include <map_fragment>\nif (int(vPart + 0.5) == 1 && abs(vRest.x) > 68.0) discard;\ndiffuseColor.rgb *= tints[int(vPart + 0.5)];\nif (int(vPart + 0.5) == 1) { diffuseColor.rgb = mix(skinTone * diffuseColor.rgb, diffuseColor.rgb, sampledDiffuseColor.a); diffuseColor.a = 1.0; }\n' +
+        // 살(손·다리·목)도 같은 살색에 그림의 밝기만 얹는다. 모델 그림의 손은 얼굴보다 희고 회색이라 그대로 물들이면 팔과 손목에서 색이 끊긴다
+        `if (int(vPart + 0.5) == 0) diffuseColor.rgb = skinTone * 0.92 * clamp(dot(sampledDiffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / ${BASE_LUM.toFixed(4)}, 0.7, 1.2);\n` + print);
   };
   m.customProgramCacheKey = () => 'kit';
   return m;
