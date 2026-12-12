@@ -13,6 +13,19 @@ const NAME = s => `900 ${s}px 'Gothic A1', 'Malgun Gothic', 'Apple SD Gothic Neo
 const DIGIT = s => `700 ${s}px 'Barlow Condensed', 'Arial Narrow', sans-serif`;   // 폭이 좁고 세로로 긴 숫자
 const EMBLEM = new URL('../../img/emblem.png', import.meta.url).href;
 
+// HD 로고: 왼쪽이 곧고 오른쪽 끝이 뾰족한 다섯모 판을, 왼쪽 위에서 오른쪽 아래로 가는 가는 틈이 접힌 두 조각으로 나눈다.
+// (x, y): 왼쪽 위, h: 높이. 폭은 높이의 0.86 배이고, 그 폭을 돌려준다
+export function hdMark(g, x, y, h) {
+  const w = h * 0.86, P = (u, v) => [x + u * w, y + v * h];
+  g.beginPath();
+  for (const [u, v] of [[0, 0], [0.5, 0], [1, 0.5], [0.5, 1], [0, 1]]) g.lineTo(...P(u, v));
+  g.closePath(); g.fill();
+  g.save(); g.globalCompositeOperation = 'destination-out'; g.lineWidth = h * 0.07;
+  g.beginPath(); g.moveTo(...P(0, 0.36)); g.lineTo(...P(0.75, 0.75)); g.stroke();
+  g.restore();
+  return w;
+}
+
 let ready = null, done = false, emblem = null;   // 글꼴 둘과 엠블럼 그림을 다 받으면 끝나는 약속
 function load() {
   if (!ready) {
@@ -69,6 +82,12 @@ function paint(c, layer, kit, no, name) {
     g.textAlign = 'center';
   }
 
+  // 깃 밑의 짧은 구호
+  if (kit.motto) {
+    g.fillStyle = ink; g.font = NAME(cm(1.5)); g.textBaseline = 'middle';
+    g.fillText(kit.motto, W / 2, cy(148.6), cm(13));
+  }
+
   // 이름: 굵은 고딕을 한 번 더 굵게, 글자 사이는 조금만 띄운다
   if (name) {
     let size = cm(6.2);
@@ -120,10 +139,9 @@ function paint(c, layer, kit, no, name) {
   if (kit.back) {
     const logo = kit.back === 'HD', size = cm(logo ? 4.2 : 2.9), y = cy(logo ? 103 : 102);
     g.font = NAME(size); g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = ink;
-    const mark = size * 0.78, gap = size * 0.18, width = Math.min(cm(22), mark + gap + g.measureText(kit.back).width);
-    const x = (W - width) / 2, h = size * 0.72;
-    g.beginPath();   // 앞을 향한 화살: 뒤가 파인 세모
-    g.moveTo(x, y - h / 2); g.lineTo(x + mark, y); g.lineTo(x, y + h / 2); g.lineTo(x + mark * 0.32, y); g.closePath(); g.fill();
+    const h = size * 0.9, mark = h * 0.86, gap = size * 0.2, width = Math.min(cm(22), mark + gap + g.measureText(kit.back).width);
+    const x = (W - width) / 2;
+    hdMark(g, x, y - h / 2, h);
     g.fillText(kit.back, x + mark + gap, y + size * 0.04, width - mark - gap);
     g.textAlign = 'center';
   }

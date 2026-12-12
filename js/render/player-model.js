@@ -49,9 +49,11 @@ function kitMaterial(src) {
     shader.uniforms.hasPrint = m.userData.hasPrint;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float _part;\nvarying float vPart;\nvarying vec3 vRest;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = _part;\nvRest = position;')
+      // 팔은 본래 모델의 긴소매 통이라 손목에서 소매 끝 고리가 손보다 굵게 튀어나온다. 그 끝을 팔 가운데로 오므려 손목 안에 넣는다
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = _part;\nvRest = position;\nif (_part > 0.5 && _part < 1.5 && abs(position.x) > 66.0) transformed.yz = vec2(141.0, -3.0) + (transformed.yz - vec2(141.0, -3.0)) * 0.72;')
       // 셔츠 밑단의 접힌 면은 아래를 향해 잔디 빛만 받아 얼룩처럼 어둡다. 옆을 향한 면처럼 빛을 받게 한다
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (_part > 0.5 && _part < 1.5 && position.y < 97.0 && objectNormal.y < 0.0) objectNormal = normalize(vec3(objectNormal.x, 0.15, objectNormal.z) + vec3(0.0, 0.0, 1e-4));');
+      // 목의 아래를 향한 면도 사진 머리 밑에서 시커멓게 보인다. 같은 방법으로 옆을 향하게 한다
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (((_part > 0.5 && _part < 1.5 && position.y < 97.0) || (_part < 0.5 && position.y > 148.0)) && objectNormal.y < 0.0) objectNormal = normalize(vec3(objectNormal.x, 0.15, objectNormal.z) + vec3(0.0, 0.0, 1e-4));');
     // 등 마킹: 쉬는 자세의 자리(cm)로 상의 등에 붙여서 몸이 움직이면 옷과 같이 휜다
     const print = `vec2 pu = vec2((${PRINT.half.toFixed(1)} - vRest.x) / ${(PRINT.half * 2).toFixed(1)}, (vRest.y - ${PRINT.y0.toFixed(1)}) / ${(PRINT.y1 - PRINT.y0).toFixed(1)});
 vec4 pr = texture2D(printMap, pu);
@@ -69,6 +71,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pr.rgb, pr.a * onBack);`;
 const v = new THREE.Vector3(), w = new THREE.Vector3(), s3 = new THREE.Vector3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion(), qt = new THREE.Quaternion();
 const m4 = new THREE.Matrix4();
 const TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // 모델은 +Z 를, 관절 몸은 -Z 를 본다
+// 사진에서 뽑은 살색은 이마의 밝은 자리라 몸에 그대로 칠하면 얼굴보다 희고 회색빛이다. 몸에는 사진 속 뺨의 밝기와 붉기로 낮춰 칠한다
+const bodySkin = hex => { const c = new THREE.Color(hex), o = c.getRGB({}, THREE.SRGBColorSpace); return `#${c.setRGB(o.r * 0.83, o.g * 0.74, o.b * 0.67, THREE.SRGBColorSpace).getHexString()}`; };
 const ratio = (hex, from) => { const c = new THREE.Color(hex); return c.setRGB(Math.min(1.6, c.r / from.r), Math.min(1.6, c.g / from.g), Math.min(1.6, c.b / from.b)); };
 
 // 선수 한 명의 몸. loaded 는 loadPlayer() 가 준 것, plate 면 등에 번호와 이름을 단다
@@ -130,8 +134,9 @@ export function createBody(loaded, { plate = true } = {}) {
       hipHeight = baseHip * tall;
       const c = tint({ kit, skin, hair });
       // 살과 머리카락은 모델 그림의 색에서 선수의 색이 되도록 비율을 곱한다. 축구화는 그림 색 그대로 둔다
-      const parts = [ratio(c.skin, BASE_SKIN), new THREE.Color(c.jersey), new THREE.Color(c.shorts), new THREE.Color(c.sock), new THREE.Color(1, 1, 1), ratio(c.hair, BASE_HAIR)];
-      for (const m of mats) { m.userData.tints.forEach((t, i) => t.copy(parts[i])); m.userData.skin.set(c.skin); }
+      const skinBody = bodySkin(c.skin);
+      const parts = [ratio(skinBody, BASE_SKIN), new THREE.Color(c.jersey), new THREE.Color(c.shorts), new THREE.Color(c.sock), new THREE.Color(1, 1, 1), ratio(c.hair, BASE_HAIR)];
+      for (const m of mats) { m.userData.tints.forEach((t, i) => t.copy(parts[i])); m.userData.skin.set(skinBody); }
       // 유니폼 그림이 준비되면 바꿔 끼우고 옷 부위에는 색을 곱하지 않는다. 그 전에는 본래 그림에 색만 곱한다
       if (bodyMesh && wornKit !== kit.id) {
         wornKit = kit.id;

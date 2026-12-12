@@ -25,14 +25,13 @@ test('밝혀도 유니폼끼리의 밝기 차례는 바뀌지 않는다', () => 
 });
 
 test('몸에 칠하는 색: 옷감만 밝히고 등번호·줄 색은 그대로 둔다', () => {
-  const fourth = kitById('fourth'), c = tint({ kit: fourth, skin: '#aa8866', hair: '#111111' });
-  assert.equal(c.number, fourth.number);
-  assert.equal(c.trim, fourth.trim);
-  assert.equal(c.jersey, fourth.jersey);
-  assert.notEqual(c.shorts, fourth.shorts);
+  const home = kitById('home'), c = tint({ kit: home, skin: '#aa8866', hair: '#111111' });
+  assert.equal(c.number, home.number);
+  assert.equal(c.trim, home.trim);
+  assert.equal(c.jersey, lift(home.jersey));
+  assert.notEqual(c.shorts, home.shorts);
   assert.equal(c.skin, '#aa8866');
   assert.equal(tint({ kit: kitById('home') }).stripe, undefined);
-  assert.equal(tint({ kit: kitById('retro') }).stripe, lift('#0B1D63'));
   for (const kit of [...KITS, ...GK_KITS]) for (const key of ['jersey', 'shorts', 'sock']) assert.match(tint({ kit })[key], /^#[0-9a-f]{6}$/i);
 });
 

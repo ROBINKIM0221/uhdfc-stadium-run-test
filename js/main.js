@@ -67,6 +67,7 @@ function boot() {
     clearTimeout(warm);
     run = createRun(newSeed());
     pending.length = 0; acc = 0; halt = null;
+    view.walkout.stop();   // 뽑기 장면이 켜진 채 남아 있으면 달리는 화면 대신 그것이 그려진다
     view.reset(run);
     view.setMode('run');
     mode = 'run';

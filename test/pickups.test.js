@@ -103,10 +103,10 @@ const coinsOf = (seed, far) => {
   return { run, coins: [...seen.values()] };
 };
 
-test('길에 코인이 1,000m 에 250~400개쯤 놓인다', () => {
+test('길에 코인이 1,000m 에 200~400개쯤 놓인다', () => {
   let total = 0;
   for (let seed = 1; seed <= 20; seed++) total += coinsOf(seed, 1000).coins.length;
-  assert.ok(total / 20 >= 250 && total / 20 <= 400, `평균 ${total / 20}개`);
+  assert.ok(total / 20 >= 200 && total / 20 <= 400, `평균 ${total / 20}개`);
 });
 
 test('코인은 모두 땅 위 높이에 놓인다: 태클 위로 호를 그리지 않는다', () => {

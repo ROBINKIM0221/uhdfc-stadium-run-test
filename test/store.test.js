@@ -33,7 +33,7 @@ test('깨진 값이 들어 있으면 기본값으로 돌아간다', () => {
 
 test('저장한 것을 다시 읽으면 같다', () => {
   const mem = memory(), a = createStore(mem);
-  a.state.coins = 250; a.state.players.push(21, 99); a.state.kits.push('away'); a.state.player = 99; a.state.kit = 'away'; a.state.sound = false; a.state.seen.hint = true;
+  a.state.coins = 250; a.state.players.push(21, 99); a.state.player = 99; a.state.sound = false; a.state.seen.hint = true;
   a.save();
   assert.deepEqual(createStore(mem).state, a.state);
 });
@@ -56,7 +56,7 @@ test('갖지 않은 선수와 유니폼은 고를 수 없고, 처음 것은 늘 
   mem.setItem('uhd-dribble-run', JSON.stringify({ players: [21], kits: ['away'], player: 99, kit: 'third', gkKit: 'gk25a' }));
   const s = createStore(mem).state;
   assert.deepEqual(s.players, [10, 21]);
-  assert.deepEqual(s.kits, ['home', 'gk26h', 'away']);
+  assert.deepEqual(s.kits, ['home', 'gk26h']);
   assert.equal(s.player, 10);
   assert.equal(s.kit, 'home');
   assert.equal(s.gkKit, 'gk26h');

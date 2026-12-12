@@ -30,26 +30,16 @@ test('달리는 데 쓰는 얼굴 사진은 다 합쳐 600KB 를 넘지 않는�
   assert.ok(total <= 600 * 1024, `${Math.round(total / 1024)}KB`);
 });
 
-test('유니폼은 필드 5벌, 골키퍼 4벌', () => {
-  assert.equal(KITS.length, 5);
-  assert.equal(GK_KITS.length, 4);
+test('유니폼은 홈 하나와 골키퍼 하나', () => {
+  assert.deepEqual(KITS.map(k => k.id), ['home']);
+  assert.deepEqual(GK_KITS.map(k => k.id), ['gk26h']);
   for (const k of [...KITS, ...GK_KITS]) for (const key of ['jersey', 'trim', 'number', 'shorts', 'sock', 'boot']) assert.match(k[key], HEX, `${k.id}.${key}`);
-  for (const k of KITS) assert.ok(['dark', 'light'].includes(k.tone), k.id);
   assert.deepEqual(START_KITS, ['home', 'gk26h']);
-  assert.equal(kitById('retro').stripe, '#0B1D63');
+  assert.equal(kitById('away'), undefined);
 });
 
-test('막는 쪽은 내 유니폼과 다른 계열을 입는다', () => {
-  const rnd = mulberry32(3);
-  for (let i = 0; i < 50; i++) {
-    for (const mine of KITS) assert.notEqual(opponentKits(mine.id, rnd).field.tone, mine.tone);
-    for (const mine of GK_KITS) {
-      const o = opponentKits(mine.id, rnd);
-      assert.equal(o.field.id, 'home');
-      assert.notEqual(o.gk.id, mine.id);
-    }
-    assert.ok(GK_KITS.includes(opponentKits('home', rnd).gk));
-  }
+test('막는 쪽도 홈을 입고, 골키퍼는 골키퍼 유니폼을 입는다', () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(opponentKits()).map(([k, v]) => [k, v.id])), { field: 'home', gk: 'gk26h' });
 });
 
 test('선수마다 키와 몸무게가 있고 사람의 체격 범위다', () => {

@@ -3,7 +3,6 @@
 import { DRAW_COST, poolOf, draw } from './gacha.js';
 import { isInApp } from './inapp.js';
 import { PLAYERS, byNo } from '../data/players.js';
-import { KITS, GK_KITS, kitById } from '../data/kits.js';
 
 const COUNT_MS = 700;     // 3·2·1 의 한 박자
 const FLIP_MS = 450;      // 카드가 뒤집히는 시간. style.css 의 .turn 과 같다
@@ -11,7 +10,7 @@ const CHARGE_MS = 1100;   // 펼치기 전 카드가 달아오르는 시간
 const CLUE_MS = 750;      // 단서 하나를 보여 주는 시간
 const LIT_MS = 1300;      // 조명이 켜진 선수를 카드보다 먼저 보여 주는 시간
 const PHOTO_WAIT = 1200;  // 뽑은 선수의 사진을 이만큼까지 기다렸다가 카드를 뒤집는다
-const SHEETS = { players: '선수', kits: '유니폼', draw: '뽑기' };
+const SHEETS = { players: '선수', draw: '뽑기' };
 const POS = { FW: '공격수', MF: '미드필더', DF: '수비수', GK: '골키퍼' };
 
 const wait = ms => new Promise(done => setTimeout(done, ms));
@@ -21,55 +20,31 @@ export const fmt = n => n.toLocaleString('en-US');
 export const drawNote = (coins, left = 1) => (!left ? '다 모았어요' : coins < DRAW_COST ? `${DRAW_COST - coins}개 더` : `코인 ${DRAW_COST}`);
 // 지금 고른 선수가 입는 유니폼의 id: 골키퍼는 골키퍼 유니폼, 나머지는 필드 유니폼
 export const wornKit = state => (byNo(state.player).pos === 'GK' ? state.gkKit : state.kit);
-// 뽑은 것이 들어간 목록: 선수면 선수 목록, 유니폼이면 유니폼 목록
-export const listOf = item => (item.type === 'player' ? 'players' : 'kits');
-
-// 셔츠 그림. 몸판은 상의 색, 깃과 소매 끝은 줄 색이고, 세로 줄무늬가 있는 유니폼은 몸판 위에 긋는다
-const SHIRT = 'M30 9 42 5Q50 14 58 5L70 9 95 27 83 45 72 37V95H28V37L17 45 5 27Z';
-export function shirtSvg(kit) {
-  const stripes = kit.stripe
-    ? `<clipPath id="cut-${kit.id}"><path d="${SHIRT}"/></clipPath><g clip-path="url(#cut-${kit.id})" fill="${kit.stripe}">${[4.5, 18.5, 32.5, 46.5, 60.5, 74.5, 88.5].map(x => `<rect x="${x}" width="7" height="100"/>`).join('')}</g>`
-    : '';
-  return `<svg class="shirt" viewBox="0 0 100 100" aria-hidden="true"><path d="${SHIRT}" fill="${kit.jersey}"/>${stripes}`
-    + `<path d="M42 5Q50 14 58 5M93 30 85 42M7 30 15 42" fill="none" stroke="${kit.trim}" stroke-width="5" stroke-linecap="round"/>`
-    + `<path d="${SHIRT}" fill="none" stroke="rgba(4,26,69,.28)" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
-}
 
 const playerCell = (p, s) => {
   const has = s.players.includes(p.no);
   return `<button class="cell" data-act="pick" data-id="${p.no}" aria-pressed="${p.no === s.player}"${has ? '' : ' disabled'}>`
     + `<i class="face" style="background-image:url(img/face/${p.no}.png)"></i><b>${p.no}</b><span>${has ? p.name : ''}</span></button>`;
 };
-const kitCell = (k, s, worn) => `<button class="cell" data-act="wear" data-id="${k.id}" aria-pressed="${k.id === worn}"${s.kits.includes(k.id) ? '' : ' disabled'}>${shirtSvg(k)}<span>${k.name}</span></button>`;
-// 뒤집힌 카드의 앞면: 선수면 사진·등번호·이름·포지션, 유니폼이면 셔츠 그림과 이름
-// 뽑기 때 걸어 나올 선수와 입을 유니폼. 선수를 뽑으면 그 선수가 지금 유니폼을, 유니폼을 뽑으면 그 유니폼을 입을 수 있는
-// 선수(지금 고른 선수, 아니면 가진 선수 가운데 골키퍼·필드가 맞는 선수)가 그 유니폼을 입고 나온다
-function walkerOf(state, item) {
-  if (item.type === 'player') return [item.id, byNo(item.id).pos === 'GK' ? state.gkKit : state.kit];
-  const gk = !!kitById(item.id).gk, fits = no => (byNo(no).pos === 'GK') === gk;
-  return [fits(state.player) ? state.player : state.players.find(fits) ?? state.player, item.id];
-}
+// 뽑기 때 걸어 나올 선수와 그 선수가 입는 유니폼
+const walkerOf = (state, item) => [item.id, byNo(item.id).pos === 'GK' ? state.gkKit : state.kit];
 
-// 카드를 펼치기 전에 하나씩 보여 주는 단서. 선수는 포지션과 등번호, 유니폼은 종류
+// 카드를 펼치기 전에 하나씩 보여 주는 단서: 포지션과 등번호
 function cluesOf(item) {
-  if (item.type === 'player') { const p = byNo(item.id); return [[POS[p.pos], 'word'], [String(p.no), 'num']]; }
-  return [['유니폼', 'word'], [kitById(item.id).gk ? '골키퍼' : '필드', 'word']];
+  const p = byNo(item.id);
+  return [[POS[p.pos], 'word'], [String(p.no), 'num']];
 }
 
+// 뒤집힌 카드의 앞면: 사진·등번호·이름·포지션
 function cardFront(item) {
-  if (item.type === 'player') {
-    const p = byNo(item.id);
-    return `<img src="img/card/${p.no}.jpg" alt=""><p><b>${p.no}</b><span><strong>${p.name}</strong><small>${POS[p.pos]}</small></span></p>`;
-  }
-  const k = kitById(item.id);
-  return `${shirtSvg(k)}<p><span><strong>${k.name}</strong><small>${k.gk ? '골키퍼' : '필드'} 유니폼</small></span></p>`;
+  const p = byNo(item.id);
+  return `<img src="img/card/${p.no}.jpg" alt=""><p><b>${p.no}</b><span><strong>${p.name}</strong><small>${POS[p.pos]}</small></span></p>`;
 }
 
 // 버튼 속 그림. 선 굵기와 색은 CSS 가 정한다
 const icon = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICON = {
   player: icon('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c.6-3.6 3.6-6 7.5-6s6.9 2.4 7.5 6'),
-  kit: icon('M8.5 3.5 4 5.6 2 10l3 1.6 1.5-1v9.9h11v-9.9l1.5 1L22 10l-2-4.4-4.5-2.1c-.6 1.5-1.9 2.4-3.5 2.4s-2.9-.9-3.5-2.4Z'),
   draw: icon('M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5ZM12 8.2l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3Z'),
   share: icon('M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5'),
   home: icon('M3.5 11.5 12 4l8.5 7.5M6 9.8V20h4.5v-5.5h3V20H18V9.8'),
@@ -88,7 +63,7 @@ const DRAW_SHEET = `<div class="draw">
   <div class="card"><div class="turn"><div class="back"><img src="img/emblem.png" alt=""></div><div class="front"></div></div><i class="shine"></i></div>
   <div class="acts">
     <p class="msg"></p>
-    <div class="pair" hidden><button class="go" data-act="ok">확인</button><button class="go alt" data-act="list"></button></div>
+    <div class="pair" hidden><button class="go" data-act="ok">확인</button><button class="go alt" data-act="list">선수 목록으로</button></div>
     <button class="go" data-act="roll">뽑기<small>코인 ${DRAW_COST}</small></button>
   </div>
 </div>`;
@@ -106,7 +81,6 @@ const HTML = `
     <button class="round" data-act="prev" aria-label="앞 선수">${ICON.left}</button>
     <div class="hero">
       <button class="photo" data-act="players" aria-label="선수 목록 열기"><img alt="" width="256" height="256"></button>
-      <button class="kit" data-act="kits" aria-label="유니폼 바꾸기"></button>
       <p class="who"><b data-k="no"></b><span><strong data-k="name"></strong><small data-k="pos"></small></span></p>
     </div>
     <button class="round" data-act="next" aria-label="다음 선수">${ICON.right}</button>
@@ -116,7 +90,6 @@ const HTML = `
     <button class="go" data-act="start" data-primary>달리기</button>
     <div class="dock">
       <button class="tile" data-act="players">${ICON.player}<b>선수</b><small data-k="havePlayers"></small></button>
-      <button class="tile" data-act="kits">${ICON.kit}<b>유니폼</b><small data-k="haveKits"></small></button>
       ${DRAW_TILE}
     </div>
   </div>
@@ -161,13 +134,13 @@ const HTML = `
 <p class="screen s-nogl">이 브라우저에서는 경기장을 그릴 수 없어요. 크롬이나 사파리로 열어 주세요.</p>`;
 
 // show(name, data): 'home' | 'run' { hint } | 'pause' | 'over' { dist, coins, best } | 'nogl' 은 화면을 바꾸고,
-// 'players' | 'kits' | 'draw' 는 지금 화면 위에 시트를 연다.
+// 'players' | 'draw' 는 지금 화면 위에 시트를 연다.
 // onLook(): 고른 선수나 유니폼이 바뀌었다(저장은 이미 했다)
 export function createScreens(root, { store, sound, onStart, onOpen, onPause, onResume, onShare, onHome, onQuit, onLook, onReveal = () => false }) {
   root.innerHTML = HTML;
   root.toggleAttribute('data-inapp', isInApp(navigator.userAgent));
   const slots = {}, body = root.querySelector('.s-sheet .body');
-  const card = root.querySelector('.hero'), photo = card.querySelector('img'), kitBox = card.querySelector('.kit');
+  const card = root.querySelector('.hero'), photo = card.querySelector('img');
   for (const el of root.querySelectorAll('[data-k]')) (slots[el.dataset.k] ||= []).push(el);
   const set = (key, text) => { for (const el of slots[key]) if (el.textContent !== text) el.textContent = text; };
   let timer = 0, dist = -1, coins = -1;
@@ -176,7 +149,6 @@ export function createScreens(root, { store, sound, onStart, onOpen, onPause, on
   // 모은 수 / 모을 수 있는 수
   const have = {
     players: () => `${store.state.players.length}/${PLAYERS.length}`,
-    kits: () => `${store.state.kits.length}/${KITS.length + GK_KITS.length}`,
   };
 
   // 저장된 값에서 오는 글자와 표시
@@ -184,12 +156,11 @@ export function createScreens(root, { store, sound, onStart, onOpen, onPause, on
     const s = store.state, p = byNo(s.player), left = poolOf(s).length;
     set('best', fmt(s.best)); set('coins', fmt(s.coins)); set('need', drawNote(s.coins, left));
     set('no', String(p.no)); set('name', p.name); set('pos', POS[p.pos]);
-    // 첫 화면의 선수 카드: 사진과 입은 유니폼. 가진 선수가 하나뿐이면 넘기는 버튼을 감춘다
-    const src = `img/card/${p.no}.jpg`, kit = wornKit(s);
+    // 첫 화면의 선수 카드. 가진 선수가 하나뿐이면 넘기는 버튼을 감춘다
+    const src = `img/card/${p.no}.jpg`;
     if (photo.getAttribute('src') !== src) photo.src = src;
-    if (kitBox.dataset.kit !== kit) { kitBox.dataset.kit = kit; kitBox.innerHTML = shirtSvg(kitById(kit)); }
     root.toggleAttribute('data-solo', s.players.length < 2);
-    set('havePlayers', have.players()); set('haveKits', have.kits());
+    set('havePlayers', have.players());
     root.toggleAttribute('data-draw', left > 0 && s.coins >= DRAW_COST);
     root.toggleAttribute('data-mute', !s.sound);
     root.querySelector('[data-act="sound"]').setAttribute('aria-label', s.sound ? '소리 끄기' : '소리 켜기');
@@ -203,7 +174,6 @@ export function createScreens(root, { store, sound, onStart, onOpen, onPause, on
     msg.textContent = !left ? '다 모았어요' : need > 0 ? `코인 ${fmt(need)}개 더 모으면 뽑을 수 있어요` : '';
     msg.classList.toggle('done', !left);
     pair.hidden = !got;
-    if (got) list.textContent = `${SHEETS[listOf(got)]} 목록으로`;
     roll.hidden = !left || need > 0;
     roll.className = got ? 'pill' : 'go';
     roll.firstChild.data = got ? '한 번 더' : '뽑기';
@@ -218,11 +188,6 @@ export function createScreens(root, { store, sound, onStart, onOpen, onPause, on
     players() {
       const s = store.state;
       body.innerHTML = Object.keys(POS).map(pos => `<h3>${POS[pos]}</h3><div class="grid">${PLAYERS.filter(p => p.pos === pos).map(p => playerCell(p, s)).join('')}</div>`).join('');
-    },
-    kits() {
-      const s = store.state;
-      const group = (title, list, worn) => `<h3>${title}</h3><div class="grid kits">${list.map(k => kitCell(k, s, worn)).join('')}</div>`;
-      body.innerHTML = group('필드 선수', KITS, s.kit) + group('골키퍼', GK_KITS, s.gkKit);
     },
     draw() {
       body.innerHTML = DRAW_SHEET;
@@ -277,15 +242,10 @@ export function createScreens(root, { store, sound, onStart, onOpen, onPause, on
   const acts = {
     prev: () => step(-1), next: () => step(1),
     start: onStart, pause: onPause, resume: onResume, share: onShare, home: onHome, quit: onQuit,
-    players: () => onOpen('players'), kits: () => onOpen('kits'), draw: () => onOpen('draw'),
+    players: () => onOpen('players'), draw: () => onOpen('draw'),
     close() { turn++; delete root.dataset.sheet; body.innerHTML = ''; walking(false); refresh(); },
     sound() { store.state.sound = !store.state.sound; store.save(); sound.setOn(store.state.sound); refresh(); },
     pick(cell) { store.state.player = Number(cell.dataset.id); mark(cell, body); chose(); },
-    wear(cell) {
-      const kit = kitById(cell.dataset.id);
-      store.state[kit.gk ? 'gkKit' : 'kit'] = kit.id;
-      mark(cell, cell.parentElement); chose();
-    },
     // 한 번 뽑는다. 화면을 덮는 무대에서 카드가 달아오르고, 단서가 하나씩 나온 뒤, 번쩍이며 뒤집힌다.
     // 화면을 누르면 남은 기다림을 건너뛴다. 움직임 줄이기에서도 순서는 같고 흔들림·빛줄기·번쩍임만 뺀다(style.css). 펼쳐 둔 카드가 있으면 먼저 덮는다
     async roll() {
@@ -304,6 +264,7 @@ export function createScreens(root, { store, sound, onStart, onOpen, onPause, on
       const beat = ms => (skip ? Promise.resolve() : Promise.race([wait(ms), hurry]));
       box.setAttribute('data-reveal', '');
       if (box.hasAttribute('data-open')) { box.removeAttribute('data-open'); stage('close'); await wait(FLIP_MS); }
+      if (mine !== turn) return;   // 카드가 덮이는 사이 시트를 닫았다. 걸어 나오는 장면을 켜지 않는다
       // 사람 모델이 와 있으면 카드 대신 선수가 어두운 통로에서 걸어 나온다
       const walk = !skip && onReveal('start', ...walkerOf(store.state, item));
       walking(walk); box.toggleAttribute('data-walk', walk);
@@ -341,7 +302,7 @@ export function createScreens(root, { store, sound, onStart, onOpen, onPause, on
       const item = got, over = root.dataset.screen === 'over';
       acts.close();
       if (over) onHome();
-      show(listOf(item), { fresh: item.id });
+      show('players', { fresh: item.id });
     },
   };
   root.addEventListener('click', e => {

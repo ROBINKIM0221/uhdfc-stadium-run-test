@@ -4,6 +4,7 @@
 // 반소매: 소매 밖의 팔은 투명도 0 으로 남겨, 재질이 그 자리를 선수의 살색으로 칠한다.
 import * as THREE from './three.js';
 import { lift } from './rig.js';
+import { hdMark } from './marking.js';
 
 const SIZE = 1024;
 const EMBLEM = new URL('../../img/emblem.png', import.meta.url).href;
@@ -15,8 +16,8 @@ function sponsorCanvas(kit) {
   g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left';
   const line = (text, size, y, max) => {
     g.font = `900 ${size}px 'Gothic A1', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif`;
-    const mark = size * 0.78, gap = size * 0.16, width = Math.min(max, mark + gap + g.measureText(text).width), x = (512 - width) / 2, h = size * 0.72;
-    g.beginPath(); g.moveTo(x, y - h / 2); g.lineTo(x + mark, y); g.lineTo(x, y + h / 2); g.lineTo(x + mark * 0.32, y); g.closePath(); g.fill();
+    const h = size * 0.92, mark = h * 0.86, gap = size * 0.14, width = Math.min(max, mark + gap + g.measureText(text).width), x = (512 - width) / 2;
+    hdMark(g, x, y - h / 2, h);
     g.fillText(text, x + mark + gap, y + size * 0.04, width - mark - gap);
   };
   if (kit.badge) line('HD', 120, 86, 340);
@@ -25,6 +26,23 @@ function sponsorCanvas(kit) {
 }
 
 const image = src => new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
+// 엠블럼 위에 별 다섯을 얹은 그림. 셰이더는 밝은 자리만 엠블럼 색으로 칠한다
+const STAR_ROOM = 0.16;   // 그림 높이 가운데 별이 차지하는 위쪽 몫
+function crestCanvas(img) {
+  const c = document.createElement('canvas'), top = Math.round(img.height * STAR_ROOM / (1 - STAR_ROOM));
+  c.width = img.width; c.height = img.height + top;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, top);
+  g.fillStyle = '#fff';
+  const r = top * 0.42;
+  for (let i = 0; i < 5; i++) {
+    const a = (i - 2) * 0.26, cx = c.width / 2 + Math.sin(a) * c.width * 0.75, cy = top * 0.62 + (1 - Math.cos(a)) * c.width * 0.75;
+    g.beginPath();
+    for (let k = 0; k < 10; k++) { const t = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.42 : r; g.lineTo(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr); }
+    g.closePath(); g.fill();
+  }
+  return c;
+}
 // 칠하는 색은 화면에 보이는 값(sRGB) 그대로 다루고, 다 칠한 뒤 한 번에 빛의 세기(linear)로 바꿔 적는다
 const rgb = hex => { const n = parseInt(hex.slice(1), 16); return new THREE.Vector3((n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); };
 
@@ -40,7 +58,7 @@ const SPREAD = 4 / 512;   // 4 픽셀
 const FRAG = `
 uniform sampler2D base, sponsor, emblem;
 uniform vec3 jersey, panel, shoulder, stripe, collar, cuff, shorts, shortTrim, sock, sockBand, sponsorColor, crest, piping;
-uniform float longSleeve, pattern, hasEmblem, hasPiping;
+uniform float longSleeve, pattern, hasEmblem, hasPiping, hasPatch;
 varying vec3 vPos; varying vec3 vNor; varying vec2 vUv; varying float vPart;
 float band(float v, float a, float b) { return step(a, v) * step(v, b); }
 float lum(vec2 uv) { return dot(pow(textureLod(base, uv, 0.0).rgb, vec3(1.0 / 2.2)), vec3(0.3, 0.59, 0.11)); }
@@ -66,20 +84,25 @@ void main() {
       // 몸통: 무늬, 옆판, 어깨 위 세 줄, 옷깃, 스폰서, 엠블럼
       if (pattern > 0.5 && pattern < 1.5 && p.z > 0.0) c *= 1.0 - 0.07 * step(0.5, fract((p.x * 0.7 + p.y * 0.35) / 2.2));   // 눌러 찍은 사선 줄
       if (pattern > 1.5 && pattern < 2.5 && p.z > 0.0) c = mix(c, c * 0.72, smoothstep(98.0, 150.0, p.y) * 0.6);      // 위로 갈수록 어두워지는 물결
-      if (pattern > 2.5) c = mix(c, stripe, step(0.5, fract(p.x / 7.0 + 0.25)));                                          // 세로 줄무늬
+      if (pattern > 2.5 && pattern < 3.5) c = mix(c, stripe, step(0.5, fract(p.x / 7.0 + 0.25)));                         // 세로 줄무늬
+      if (pattern > 3.5) c *= 1.0 - 0.07 * band(fract(p.x / 2.4 + 0.5), 0.0, 0.1);                                         // 가는 세로 줄
       c = mix(c, panel, step(16.0, ax) * step(abs(p.z), 5.5) * band(p.y, 90.0, 140.0));
       float top = band(p.y, 139.0, 155.0) * step(8.0, ax) * step(0.15, vNor.y);
       float lane = abs(p.z + 1.5);
       c = mix(c, shoulder, top * (band(lane, 0.0, 0.55) + band(lane, 1.6, 2.7) + band(lane, 3.8, 4.9)));
       c = mix(c, collar, band(p.y, 151.6, 156.0) * step(ax, 9.5));
-      float vee = 151.6 - (7.0 - ax) * 0.9;
-      c = mix(c, collar, step(4.0, p.z) * step(ax, 7.0) * band(p.y, vee - 0.9, vee));
+      // 앞의 V: 깃에서 내려오는 굵은 띠
+      float vee = 151.6 - (7.5 - ax) * 1.05;
+      c = mix(c, collar, step(4.0, p.z) * step(ax, 7.5) * band(p.y, vee - 1.8, vee + 0.2));
+      // 가는 선: 깃에서 어깨를 비스듬히 지나 겨드랑이로, 거기서 앞판 옆을 휘어 밑단까지 내려간다
       float rag = 151.0 - (ax - 9.0) * 1.25;
-      c = mix(c, piping, hasPiping * band(ax, 9.0, 20.5) * band(p.y, rag - 0.7, rag));
+      c = mix(c, piping, hasPiping * band(ax, 9.0, 17.5) * band(p.y, rag - 0.6, rag));
+      float drop = clamp((138.0 - p.y) / 43.0, 0.0, 1.0), side = 17.5 - 3.4 * sin(3.1416 * drop) - 0.5 * drop;
+      c = mix(c, piping, hasPiping * step(0.0, p.z) * band(p.y, 94.0, 138.6) * band(ax, side - 0.35, side + 0.35));
       if (p.z > 6.0) {
-        vec2 su = vec2((p.x + 11.0) / 22.0, (134.0 - p.y) / 18.0);
+        vec2 su = vec2((p.x + 13.5) / 27.0, (134.0 - p.y) / 20.0);
         if (su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0) c = mix(c, sponsorColor, textureLod(sponsor, vec2(su.x, 1.0 - su.y), 1.0).a);
-        vec2 eu = vec2((p.x - 5.0) / 6.5, (142.5 - p.y) / 8.0);
+        vec2 eu = vec2((p.x - 5.0) / 6.5, (144.0 - p.y) / 9.5);
         if (hasEmblem > 0.5 && eu.x > 0.0 && eu.x < 1.0 && eu.y > 0.0 && eu.y < 1.0) { vec4 e = textureLod(emblem, vec2(eu.x, 1.0 - eu.y), 1.0); c = mix(c, crest, e.a * smoothstep(0.3, 0.65, dot(pow(e.rgb, vec3(1.0 / 2.2)), vec3(0.3, 0.59, 0.11)))); }
       }
     } else {
@@ -87,11 +110,15 @@ void main() {
       float lane = abs(p.z + 3.7), up = step(141.0, p.y) * step(ax, 42.0);
       c = mix(c, shoulder, up * (band(lane, 0.0, 0.5) + band(lane, 1.5, 2.5) + band(lane, 3.5, 4.5)));
       float end = longSleeve > 0.5 ? 68.0 : 39.0;
-      c = mix(c, cuff, band(ax, end - 2.5, end));
+      c = mix(c, cuff, band(ax, end - 1.0, end));
+      // 왼팔 바깥 앞쪽의 리그 패치: 흰 둥근 판, 아래 삼분의 일은 초록. 소매는 x 축을 따라 뻗은 원통(가운데 y 140, z -3.7)이라 둘레의 각으로 자리를 잡는다
+      float around = atan(p.y - 140.0, p.z + 3.7);
+      vec2 pd = vec2(p.x - 31.0, 4.5 * (around - 1.1));
+      if (hasPatch > 0.5 && length(pd) < 2.4) c = pd.x > 0.9 ? vec3(0.12, 0.55, 0.42) : vec3(0.96);
       if (ax > end) { alpha = 0.0; c = vec3(0.92); shade = 1.0; }
     }
   } else if (part == 2) {
-    c = mix(shorts, shortTrim, min(1.0, step(15.5, ax) * step(abs(p.z - 1.0), 3.0) * band(p.y, 62.0, 97.0) + band(p.y, 56.0, 59.5)));
+    c = mix(shorts, shortTrim, min(1.0, step(15.5, ax) * step(abs(p.z - 1.0), 0.6) * band(p.y, 62.0, 97.0) + band(p.y, 56.0, 57.2)));
   } else {
     c = mix(sock, sockBand, band(p.y, 31.0, 34.5));
   }
@@ -99,8 +126,12 @@ void main() {
 }`;
 
 let renderer = null, emblem = null;
-const maps = new Map();
-export function usePainter(r) { renderer = r; }
+const maps = new Map(), paints = [];
+// 그래픽 장치가 끊겼다 돌아오면 그려 둔 옷 그림이 비므로 다시 칠한다(폰에서 다른 앱에 갔다 오면 생긴다)
+export function usePainter(r) {
+  renderer = r;
+  r.domElement.addEventListener('webglcontextrestored', () => { for (const paint of paints) paint(); });
+}
 
 // 유니폼 kit 을 입은 옷 그림. source() 는 옷 그림과 옷 그물을 가진 사람 모델 몸을 약속으로 준다.
 // 같은 유니폼은 한 번만 그린다. 그릴 수 없으면 null 로 끝난다
@@ -111,7 +142,7 @@ export function kitMap(kit, source) {
     const mesh = await source();
     // 스폰서 글자는 등 마킹과 같은 글꼴로 쓴다. 한 번 그린 그림을 계속 쓰므로 글꼴이 오기를 잠깐 기다린다
     await Promise.race([document.fonts.load("900 60px 'Gothic A1'", '가').catch(() => {}), new Promise(done => setTimeout(done, 1500))]);
-    emblem ||= image(EMBLEM).then(i => i && Object.assign(new THREE.Texture(i), { needsUpdate: true, colorSpace: THREE.SRGBColorSpace }));
+    emblem ||= image(EMBLEM).then(i => i && Object.assign(new THREE.CanvasTexture(crestCanvas(i)), { colorSpace: THREE.SRGBColorSpace }));
     const emblemTex = await emblem;
     const sponsor = new THREE.CanvasTexture(sponsorCanvas(kit));
     const u = {
@@ -121,7 +152,8 @@ export function kitMap(kit, source) {
       piping: { value: rgb(kit.piping || kit.trim) }, hasPiping: { value: kit.piping ? 1 : 0 },
       shorts: { value: rgb(lift(kit.shorts)) }, shortTrim: { value: rgb(kit.shortTrim || kit.trim) },
       sock: { value: rgb(lift(kit.sock)) }, sockBand: { value: rgb(kit.sockBand || kit.trim) }, sponsorColor: { value: rgb(kit.sponsorColor || kit.trim) },
-      longSleeve: { value: kit.gk ? 1 : 0 }, pattern: { value: { deboss: 1, wave: 2, vertical: 3 }[kit.pattern || (kit.stripe ? 'vertical' : '')] || 0 },
+      longSleeve: { value: kit.gk ? 1 : 0 }, pattern: { value: { deboss: 1, wave: 2, vertical: 3, pin: 4 }[kit.pattern || (kit.stripe ? 'vertical' : '')] || 0 },
+      hasPatch: { value: kit.patchK ? 1 : 0 },
     };
     // 그린 판을 그대로 옷 그림으로 쓴다. 판의 아래에서 위가 그림 자리 v 의 0 에서 1 이라 모델 그림(뒤집지 않은 것)과 같은 방향이다
     const target = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
@@ -144,10 +176,9 @@ export function kitMap(kit, source) {
       scene.add(m);
       return m;
     });
-    const before = renderer.getRenderTarget();
-    renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(before);
-    sponsor.dispose(); back.material.dispose(); back.geometry.dispose();
-    for (const m of flats) m.material.dispose();
+    const paint = () => { const before = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(before); };
+    paint();
+    paints.push(paint);
     return target.texture;
   })().catch(() => null);
   maps.set(kit.id, job);

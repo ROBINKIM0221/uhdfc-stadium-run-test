@@ -69,8 +69,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .who strong, .front strong { font: 900 24px/1 var(--head); }
 .who small, .front small { font: 700 12px/1 var(--ui); color: var(--soft); }
 /* 입은 유니폼: 사진 오른쪽 아래에 걸친 동그란 칸. 누르면 유니폼 목록이 열린다 */
-.kit { position: absolute; right: -14px; top: 55%; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: #E3EAF7; border: 3px solid #fff; box-shadow: var(--low); }
-.kit .shirt { width: 38px; }
 #ui[data-solo] .pick > .round { visibility: hidden; }
 .hero[data-slide] { animation: slide .2s ease-out; }
 .hero[data-slide="prev"] { --from: -40px; }
@@ -92,7 +90,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .pill { height: 54px; border-radius: 16px; background: rgba(255, 255, 255, .14); font: 700 16px/1 var(--ui); }
 .pill small { display: block; margin-top: 4px; font: 700 11px/1 var(--ui); color: var(--gold); }
 .chip { padding: 10px 16px 9px; border-radius: 999px; background: var(--dark); font: 700 13px/1 var(--ui); }
-.go:active, .tile:active, .pill:active, .chip:active, .round:active, .kit:active, .cell:active { transform: translateY(2px); filter: brightness(.94); }
+.go:active, .tile:active, .pill:active, .chip:active, .round:active, .cell:active { transform: translateY(2px); filter: brightness(.94); }
 .inapp { display: none; padding: 7px 14px; border-radius: 12px; background: var(--dark); font: 600 13px/1.35 var(--ui); text-align: center; word-break: keep-all; }
 #ui[data-inapp] .inapp { display: block; }
 
@@ -163,7 +161,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .body h3 { margin: 20px 2px 9px; font: 700 13px/1 var(--ui); color: var(--muted); }
 .body h3:first-child { margin-top: 2px; }
 .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
-.grid.kits { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .cell { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 3px 8px; border-radius: 14px; background: #fff; color: var(--ink); }
 .cell[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--gold); }
 .cell:disabled { cursor: default; background: rgba(255, 255, 255, .09); }
@@ -177,14 +174,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .cell:not(:disabled) b { top: 7px; left: 7px; padding: 3px 5px 0; border-radius: 6px; background: rgba(4, 26, 69, .74); font-size: 15px; text-shadow: none; }
 .cell:disabled b { color: rgba(255, 255, 255, .5); text-shadow: none; }
 .cell span { min-height: 13px; margin-top: 4px; font: 700 12px/13px var(--ui); letter-spacing: -.03em; white-space: nowrap; }
-.shirt { display: block; width: 100%; height: auto; }
 /* 흰 유니폼이 묻히지 않게 유니폼 칸과 유니폼 동그라미는 옅은 하늘색 바탕을 쓴다 */
-.kits .cell { padding: 10px 6px 11px; background: #E3EAF7; }
-.kits .cell:disabled { background: rgba(255, 255, 255, .09); }
-.kits .shirt { width: 72%; }
-.kits .cell span { margin-top: 7px; font-size: 14px; line-height: 15px; }
-.kits .cell:disabled .shirt { opacity: .3; filter: saturate(.3); }
-.kits .cell:disabled span { color: rgba(255, 255, 255, .5); }
 
 /* 뽑기: 덮인 카드가 뒤집히며 뽑은 것을 보여 준다. 카드는 남는 높이의 가운데, 버튼은 아래 */
 .draw { display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 100%; padding-bottom: 8px; }
@@ -195,8 +185,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .back { display: grid; place-items: center; border-radius: 22px; border: 6px solid #fff; box-shadow: var(--lift); background: linear-gradient(160deg, #1560E8, var(--blue) 60%, var(--navy)); }
 .back img { width: 42%; height: auto; }
 .front { transform: rotateY(180deg); }
-.front img, .front .shirt { width: 100%; aspect-ratio: 1; border-radius: 17px; }
-.front .shirt { padding: 13%; background: linear-gradient(160deg, #1560E8, var(--blue)); }
+.front img { width: 100%; aspect-ratio: 1; border-radius: 17px; }
 /* 버튼이 한 줄이든 두 줄이든 자리는 같은 높이를 차지해, 뒤집힌 뒤에도 카드가 제자리에 있다 */
 .acts { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; width: 100%; min-height: 138px; }
 /* 뽑은 뒤의 두 버튼: 확인, 목록으로 */
@@ -272,8 +261,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .pick { padding: 12px 0 14px; }
   .who b { font-size: 40px; }
   .who strong { font-size: 20px; }
-  .kit { width: 48px; height: 48px; right: -12px; }
-  .kit .shirt { width: 32px; }
   .go { height: 56px; font-size: 25px; }
   .tile { height: 58px; gap: 3px; }
   .tile .ic { width: 19px; height: 19px; }

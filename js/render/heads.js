@@ -93,6 +93,9 @@ export function roundHead(no, headR) {
       p.setZ(i, R * FACE.deep * Math.sqrt(Math.max(0, 1 - u * u - t * t)));
     }
     geometry.computeVertexNormals();
+    // 볼록한 판의 아래쪽(턱과 목)이 땅을 보면 잔디 빛만 받아 초록빛으로 어둡다. 면의 방향을 앞쪽으로 당겨 사진의 밝기를 지킨다
+    const n = geometry.attributes.normal, v = new THREE.Vector3();
+    for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); v.z += 1.2; v.y = Math.max(v.y, -0.1); v.normalize(); n.setXYZ(i, v.x, v.y, v.z); }
     rounds.set(no, r = { geometry, material: new THREE.MeshLambertMaterial({ map: flat.material.map, alphaTest: 0.5 }) });
   }
   return r;

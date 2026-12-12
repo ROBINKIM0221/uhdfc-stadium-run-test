@@ -1,4 +1,4 @@
-// 실제 시간으로 한 바퀴 돌려 본다: 첫 화면 → 달리기 → 멈춤 → 그만하기 → 달리기 → 끝 → 다시 → 처음으로 → 선수·유니폼 열기.
+// 실제 시간으로 한 바퀴 돌려 본다: 첫 화면 → 달리기 → 멈춤 → 그만하기 → 달리기 → 끝 → 다시 → 처음으로 → 선수 목록 열기.
 // 화면 오류가 하나라도 나오면 실패로 끝난다.
 //   node tools/smoke.cjs [주소=http://localhost:5173/] [크기=390x844]
 const { chromium } = require('./pw.cjs');
@@ -60,8 +60,8 @@ const { chromium } = require('./pw.cjs');
   check(await mode() === 'home', '처음으로 돌아간다');
   const info = await page.evaluate(() => window.__dbg.view.info());
   console.log('  그리기', JSON.stringify(info));
-  for (const name of ['선수', '유니폼']) { await tap(name); await tap('닫기'); }
-  check(true, '선수·유니폼 목록이 열리고 닫힌다');
+  await tap('선수'); await tap('닫기');
+  check(true, '선수 목록이 열리고 닫힌다');
 
   check(errors.length === 0, `화면 오류 없음${errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''}`);
   await browser.close();

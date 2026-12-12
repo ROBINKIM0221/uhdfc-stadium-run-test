@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fmt, drawNote, wornKit, listOf, shirtSvg } from '../js/ui/screens.js';
-import { kitById } from '../js/data/kits.js';
+import { fmt, drawNote, wornKit } from '../js/ui/screens.js';
 
 test('숫자는 세 자리마다 쉼표를 찍는다', () => {
   assert.equal(fmt(0), '0');
@@ -25,21 +24,8 @@ test('뽑을 것이 남지 않았으면 코인과 상관없이 다 모았다고 
 });
 
 test('골키퍼는 골키퍼 유니폼을, 나머지는 필드 유니폼을 입는다', () => {
-  const state = { player: 10, kit: 'away', gkKit: 'gk25h' };
-  assert.equal(wornKit(state), 'away');
-  assert.equal(wornKit({ ...state, player: 21 }), 'gk25h');
+  const state = { player: 10, kit: 'home', gkKit: 'gk26h' };
+  assert.equal(wornKit(state), 'home');
+  assert.equal(wornKit({ ...state, player: 21 }), 'gk26h');
 });
 
-test('뽑은 것이 선수면 선수 목록으로, 유니폼이면 유니폼 목록으로 간다', () => {
-  assert.equal(listOf({ type: 'player', id: 9 }), 'players');
-  assert.equal(listOf({ type: 'kit', id: 'away' }), 'kits');
-  assert.equal(listOf({ type: 'kit', id: 'gk25a' }), 'kits');
-});
-
-test('셔츠 그림은 유니폼의 색을 쓰고, 세로 줄무늬는 있는 유니폼에만 긋는다', () => {
-  const home = shirtSvg(kitById('home')), retro = shirtSvg(kitById('retro'));
-  assert.match(home, /^<svg[^>]* viewBox="0 0 100 100"/);
-  assert.ok(home.includes('#004098') && home.includes('#FFC72C'));
-  assert.ok(!home.includes('clip-path'));
-  assert.ok(retro.includes('#2B2A8A') && retro.includes('#0B1D63') && retro.includes('clip-path'));
-});
