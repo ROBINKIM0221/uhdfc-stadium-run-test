@@ -244,7 +244,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .draw[data-walk] { background: radial-gradient(ellipse at 50% 42%, rgba(1, 8, 28, 0) 0 38%, rgba(1, 8, 28, .72) 100%); }
 .draw[data-walk] .clue { margin-top: 0; }
 .draw[data-walk] .rays { opacity: 0; }
-.draw[data-walk][data-stage="done"] .rays { opacity: .45; }
 .draw[data-walk] .card { visibility: hidden; height: min(30vh, 230px); height: min(30dvh, 230px); margin-top: auto; animation: none; }
 .draw[data-walk][data-stage="done"] .card { visibility: visible; animation: cardIn .45s cubic-bezier(.2, 1.2, .4, 1) both; }
 @keyframes cardIn { from { opacity: 0; transform: translateY(70px) scale(.7); } }

@@ -10,6 +10,7 @@ const WALL_X = 11;                 // 관중석 앞벽
 const END = 150;                   // 골대 뒤 관중석 앞벽까지
 const BACK = 66;                   // 선수 뒤로 이어지는 길이. 뒤쪽 관중석은 그 안쪽 24m 에 선다
 const LEN = 336;                   // 관중석 한 채의 길이: 선수 뒤에서 골대 뒤 관중석 너머까지에 PERIOD 를 더한 것
+const BOARD_GAP = 3.2;              // 광고판이 PERIOD 마다 끊긴 틈(선수가 드나드는 길). 가운데는 관중석 길이 자리 0
 const STEP = 0.8;                  // 관중석 한 줄의 깊이
 const SEAT = [0.75, 1.35];         // 한 줄에서 보이는 높이(발판에서 어깨 아래 ~ 머리 위). 그 아래는 앞줄이 가린다
 const FACING = [0, 0.6, 0.8];      // 관중이 빛을 받는 쪽: 경기장 쪽으로 비스듬히 위
@@ -337,8 +338,16 @@ function standBins() {
   const flat = (s0, y0, s1, y1, c) => quad(solid, [[X0, y0, -s0], [X1, y0, -s0], [X1, y1, -s1], [X0, y1, -s1]], PLAIN, c);
 
   strip(solid, -4.4, 0.02, 0, 0.02, vOf(AT.track), 1);            // 트랙
-  strip(led, -3.4, 0, -3.4, 0.95, vOf([64, 128], 128), 1, 48);    // 경기장 가 광고판
-  flat(-3.37, 0, -3.37, 0.95, 0.06);                              // 광고판 뒷면
+  // 경기장 가 광고판과 그 뒷면. PERIOD 마다 BOARD_GAP 만큼 끊는다
+  const [b0, b1] = vOf([64, 128], 128);
+  for (let a = X0; a < X1;) {
+    const gap = Math.ceil((a + BOARD_GAP / 2) / PERIOD) * PERIOD, b = Math.min(X1, gap - BOARD_GAP / 2);
+    if (b > a) {
+      quad(led, [[a, 0, 3.4], [b, 0, 3.4], [b, 0.95, 3.4], [a, 0.95, 3.4]], [a / 48, b0, b / 48, b1], 1);
+      quad(solid, [[a, 0, 3.37], [b, 0, 3.37], [b, 0.95, 3.37], [a, 0.95, 3.37]], PLAIN, 0.06);
+    }
+    a = gap + BOARD_GAP / 2;
+  }
   strip(solid, 0, 0, 0, 2, vOf(AT.wall), 1);                      // 앞벽
   flat(0, 2, 0.5, 2, 0.7);
   flat(-0.03, 2.5, -0.03, 2.56, STEEL);                           // 1층 앞 난간
@@ -442,6 +451,9 @@ export function create(ctx) {
     if (name === 'led') quad(b, [[-6.5, 17, rear + 0.1], [6.5, 17, rear + 0.1], [6.5, 20.4, rear + 0.1], [-6.5, 20.4, rear + 0.1]], [0.004, v0, 1 / ADS.length - 0.004, v1]);
     add(ctx.scene, name, b);
   }
+
+  // 뽑기 입장 장면: 광고판의 틈이 세상 z 에 오게 관중석을 옮겨 둔다. 다음 달리는 프레임이 다시 제자리로 돌린다
+  ctx.boardGapAt = z => { moving.position.z = mod(z, PERIOD); };
 
   let time = null;
   return {

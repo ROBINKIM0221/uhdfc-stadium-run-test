@@ -40,7 +40,7 @@ export function createView(canvas, { quality = 'auto', look = {} } = {}) {
   };
   // daynight 와 fx 가 앞에 와야 한다: 뒤 조각들이 ctx.time 과 ctx.blob 을 쓴다
   const pieces = [daynight, fx, stadium, hero, defenders, pickups].map(m => m.create(ctx));
-  const walkout = createWalkout(renderer);   // 뽑기 때 선수가 걸어 나오는 장면. 도는 동안은 게임 장면 대신 그린다
+  const walkout = createWalkout(ctx);   // 뽑기 때 선수가 경기장 입구에서 걸어 나오는 장면. 도는 동안은 이 카메라로 그린다
   let shown = null;
   let over = 0;        // 결과 화면으로 넘어온 정도(0..1). 카메라가 고개를 숙이는 데 쓴다
   let shakeAt = -1e9;  // 화면이 흔들리기 시작한 시각
