@@ -6,7 +6,7 @@ import * as THREE from './three.js';
 import { lift } from './rig.js';
 import { hdMark } from './marking.js';
 
-const SIZE = 2048;   // 가슴 엠블럼과 가는 줄이 가까이서도 깨지지 않을 만큼
+const SIZE = 1024;   // 2048 이면 유니폼 두 벌에 그래픽 메모리를 32MB 더 써서 폰에서 화면이 끊길 수 있다
 const EMBLEM = new URL('../../img/emblem.png', import.meta.url).href;
 
 // 스폰서 글씨 그림: 앞을 향한 화살(HD 표시) 뒤에 글자. badge 면 위에 큰 HD, 밑에 회사 이름. 글자만 그리고 바탕은 비운다

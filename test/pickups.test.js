@@ -134,10 +134,10 @@ test('달리는 내내 코인이 이어진다: 코인 없이 달리는 구간이
   }
 });
 
-test('아이템은 180~260m 에 하나씩 나온다', () => {
+test('아이템은 360~520m 에 하나씩 나온다', () => {
   const run = createRun(4), at = new Map();
   pilot(run, 3000, r => { for (const o of r.objs) if (o.kind === 'item') at.set(o.id, o.d); });
   const ds = [...at.values()].sort((a, b) => a - b);
-  assert.ok(ds.length >= 10, `${ds.length}개`);
-  for (let i = 1; i < ds.length; i++) assert.ok(ds[i] - ds[i - 1] >= 180 && ds[i] - ds[i - 1] <= 320, `${ds[i - 1]} → ${ds[i]}`);
+  assert.ok(ds.length >= 5, `${ds.length}개`);
+  for (let i = 1; i < ds.length; i++) assert.ok(ds[i] - ds[i - 1] >= 360 && ds[i] - ds[i - 1] <= 600, `${ds[i - 1]} → ${ds[i]}`);
 });

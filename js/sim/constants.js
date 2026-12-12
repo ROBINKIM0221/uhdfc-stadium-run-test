@@ -1,5 +1,5 @@
 // 규칙에 쓰는 숫자. 여기를 바꾸면 같은 입력의 결과가 달라지므로 RULES_VERSION 을 올린다.
-export const RULES_VERSION = 12;
+export const RULES_VERSION = 13;
 export const TICK = 1 / 60;
 
 export const LANES = 5;
